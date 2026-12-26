@@ -1,0 +1,11 @@
+{
+  "schema_version": "mncs.native-application/1",
+  "application_identity": "mncs-cli",
+  "source": "src/cli/entry.mncs",
+  "module": "mncs.cli.entry.v1",
+  "entry_function": "run",
+  "profile": "0.18",
+  "libraries": ["src", "../mncs-stdlib/library"],
+  "environment_keys": [],
+  "required_capabilities": []
+}

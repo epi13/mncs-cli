@@ -96,10 +96,7 @@ fn complete(outcome: Outcome, stdout: [byte; up_to 1024], stderr: [byte; up_to 1
 }
 
 // No semantic outcome exists for these failures; `has_outcome` stays
-// false so no caller can read them as PASS, FAIL, or UNKNOWN. Both sides
-// travel through: the stdout projection is the caller's (empty,
-// zero-filled) window, never a length-zero literal, so transport stays a
-// uniform 1024-byte window on every path.
+// false so no caller can read them as PASS, FAIL, or UNKNOWN.
 fn fail_usage(stdout: [byte; up_to 1024], stderr: [byte; up_to 1024]) -> (result: CommandExit) {
     return CommandExit {
         has_outcome: false,

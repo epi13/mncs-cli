@@ -1,30 +1,48 @@
 # MNCS language pressure ledger
 
-For each finding: the CLI workload, current behavior, desired behavior,
-reproducer, owner, workaround, and closure test. All findings below were
-hit while building the canonical CLI slice (`src/cli`, profile 0.18)
-and are evidenced by compiler diagnostics or runtime probes from this
-campaign. Standing target list from the bootstrap (declarative schemas,
-typed parsing, structured errors, explicit effects, deterministic
-command tests) is substantially realized; the entries below are what
-remains genuinely missing or frictional.
+## Gen 10 handoff
 
-## P-CLI-001: no length-preserving exact-to-view projection (workaround in place)
+Baseline CLI `428e2e4`. Checkouts used were Compiler `a543560`, VM
+`30c5c87`, Test `a663e79`, Stdlib `4308286` and Language `122ac5f`.
+The three mandatory Language suites pass 58 tests. Gen 9 passes
+the 54 parser and dispatcher tests. Its entry suite is **UNKNOWN**.
+The Gen 9 runner still uses Python transport outside this repository.
+The required project commands use the release executable directly.
 
-- Workload: projecting a rendered `OutBuf` (`[byte; 1024]` + live
-  length) into the `ApplicationExit.stdout` transport view.
-- Current: `finish` coerces the full 1024-byte window; the coerced view
-  reads the whole window and the significant prefix is the separately
-  tracked `len`. Hosts must slice `[..len]`.
-- Desired: coerce an exact array to a view whose runtime length is the
-  live prefix.
-- Reproducer: `render.finish` in `src/cli/render.mncs`; probe showed a
-  coerced `[byte; 1024]` reads length 1024 regardless of content.
-- Owner: mncs-language (read-only this campaign).
-- Workaround: `OutBuf.len` is the contract; native tests assert prefix
-  content plus a zero byte at `len`.
-- Closure: a projection primitive with a test showing `len == live`.
-- Blocking: no (documented transport contract).
+## P-CLI-009 — Gen 9 cannot emit the application context fixture
+
+[Single-argument reproducer](../pressure/context.mncs) constructs
+`ApplicationContext` and calls `context_is_bounded`. It imports no CLI
+module. Run the two probes separately from this repository.
+
+```bash
+../mncs-language/target/release/mncs test pressure/context.mncs --library ../mncs-test/native --library ../mncs-stdlib/library --format json
+../mncs-test/bin/mncs-test gen9 pressure/context.mncs
+```
+
+Language passes. Gen 9 exits 3 during VM emission with
+`error_code=4 fn=0 blk=0 inst=4`. The full entry suite stops at
+`inst=8` before a test verdict. The nested argv view is a candidate
+given Data's P-DATA-009. The diagnostic does not identify a field.
+Compiler should report the source span and unsupported type, then
+accept the standard context unchanged. Keep the shared ABI intact.
+Closure requires the fixture and all four entry tests to pass on Gen 9.
+
+Run the passing suites and entry suite separately with the sibling
+Gen 9 compiler bootstrapped.
+
+```bash
+../mncs-test/bin/mncs-test gen9 --dependency ../mncs-stdlib/library/std/text_view.mncs --dependency ../mncs-stdlib/library/std/json_emit.mncs --dependency src/cli/token.mncs --dependency src/cli/schema.mncs --dependency src/cli/parse.mncs --dependency src/cli/render.mncs --dependency src/cli/outcome.mncs --dependency src/cli/app.mncs tests/native/cliparse.mncs tests/native/cliapp.mncs
+../mncs-test/bin/mncs-test gen9 --dependency ../mncs-stdlib/library/std/text_view.mncs --dependency ../mncs-stdlib/library/std/json_emit.mncs --dependency src/cli/token.mncs --dependency src/cli/schema.mncs --dependency src/cli/parse.mncs --dependency src/cli/render.mncs --dependency src/cli/outcome.mncs --dependency src/cli/app.mncs --dependency src/cli/entry.mncs tests/native/entry.mncs
+```
+
+## P-CLI-001 — closed for dynamic output slicing
+
+`render.finish` returns `bytes[0..buf.len]`. Both compilers pass the
+prefix and empty-stream tests. The generic launcher emits exact JSON
+without trimming. The native CLI rejects overflow before publication.
+
+The items below describe earlier observations unless marked as retested.
 
 ## P-CLI-002: no string or byte-string literals (workaround in place)
 
@@ -71,10 +89,11 @@ remains genuinely missing or frictional.
 - Closure: decision either way; projections stay useful regardless.
 - Blocking: no.
 
-## P-CLI-005: no nested field projection (designed around)
+## P-CLI-005 — nested field projection (partially retested)
 
 - Workload: reading `result.exit.code`-style nested values.
-- Current: `a.b.c` does not parse; intermediate lets are required.
+- Retest: Language accepts `context.argv.len` on the standard context.
+  Other field chains and Gen 9 parity remain unverified.
 - Desired: nested projection, or document single-level as the idiom.
 - Reproducer: `parts.name.len` in `tests/native/cliparse.mncs`.
 - Owner: mncs-language (read-only this campaign).
@@ -101,8 +120,8 @@ remains genuinely missing or frictional.
   commands that actually route through canonical owners.
 - Current: no typed in-language invocation of Forge, mncs-test,
   Debug, or Doctor exists; the CLI returns delegation records
-  (`routing: "delegate"`, Outcome Unknown, exit 2) and the host
-  launcher routes them.
+  (`routing: "delegate"`, Outcome Unknown, exit 2) and the generic
+  launcher publishes them without invoking the subsystem.
 - Desired: callable subsystem APIs so delegation records can carry
   real execution/result identities instead of routing metadata alone.
 - Reproducer: `handle_delegate` in `src/cli/app.mncs` — the honest

@@ -1,0 +1,14 @@
+mncs 0.18;
+module mncs.cli.pressure.context;
+use mncs.test.assertions;
+use mncs.test.suite;
+use mncs.std.application.v1 as ctx;
+
+test single_argument() -> (result: TestResult) {
+    let arg: [byte; up_to 1024] = [97];
+    let context: ApplicationContext = ApplicationContext {
+        application_identity: [0; 32], argv: [arg], argv_count: 1,
+        environment: [], environment_count: 0, current_dir: [], stdin: []
+    };
+    return from_assertion(equals_bool(true, ctx.context_is_bounded(context), 4301));
+}

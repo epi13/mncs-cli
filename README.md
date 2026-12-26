@@ -6,7 +6,15 @@
 The canonical MNCS-native command-line interface layer: typed command descriptors, argument parsing, routing, human/machine formatting, and exit-code mapping over the persistent MNCS system -- a projection, not an authority.
 
 ```bash
-python3 scripts/run_tests.py
+../mncs-language/target/release/mncs test tests/native/cliparse.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/cliparse.json --format json
+```
+
+```bash
+../mncs-language/target/release/mncs test tests/native/cliapp.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/cliapp.json --format json
+```
+
+```bash
+../mncs-language/target/release/mncs test tests/native/entry.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/entry.json --format json
 ```
 
 Declared capabilities (declarations do not establish execution health):
@@ -49,6 +57,21 @@ CLI reports where a request routes and refuses to pretend it executed.
 | repository health | Doctor | `doctor` delegation record, never checks |
 | command vocabulary | `mncs.cli.schema` descriptors | shared by parsing, help, schema, completion |
 
+## Run the CLI
+
+With sibling Language (release build) and Stdlib checkouts, run from this directory.
+
+```bash
+../mncs-language/target/release/mncs run-app cli.json -- version
+../mncs-language/target/release/mncs run-app cli.json -- schema --command test
+../mncs-language/target/release/mncs run-app cli.json -- verdict --outcome unknown
+```
+
+The last example intentionally exits 2. Pass up to seven arguments
+after `--`. Omit the program name shown in the synopsis below.
+The CLI consumes no stdin. The generic launcher still bounds piped
+input at 1024 bytes.
+
 ## Command surface
 
 ```
@@ -83,10 +106,11 @@ prefix.
 - Machine output is compact JSON with a stable shape per command
   (`schema`, `version`, `verdict`, delegation records).
 - Structured output is the contract; table alignment may change freely.
-- stdout carries data; stderr carries diagnostics. Usage errors emit an
-  empty (zero-filled) stdout window and the diagnostic on stderr.
-- Transport is a uniform 1024-byte window per stream; the significant
-  prefix is the renderer's tracked length (see `P-CLI-001`).
+- stdout carries data and stderr carries diagnostics. Usage errors leave
+  stdout empty. Both streams contain only live bytes, up to 1024 each.
+  Output overflow returns 70 and discards the partial response.
+- Delegated actions and targets are escaped as JSON strings. The route
+  is a single quoted string containing the owner, a dot and the action.
 
 ## PASS / FAIL / UNKNOWN and exit codes
 
@@ -120,33 +144,22 @@ execution — and delegated commands never execute at all.
    output sides, and the exit mapping.
 4. Help, JSON schema, and validation follow from the descriptor.
 
-## What stays host-owned
+## Runtime boundary
 
-argv acquisition, terminal I/O, process exit, signal handling, shell
-completion integration, and terminal capability detection remain host
-responsibilities. The MNCS side owns everything from the token window
-inward. Subsystem invocation (Forge/Test/Debug/Doctor) stays host-routed
-until those subsystems offer callable in-language APIs (`P-CLI-007`).
+The generic launcher reads argv and publishes streams and exit status.
+`src/cli/entry.mncs` validates the context and constructs the dispatch
+window. No command launches a subsystem. No capabilities are requested.
 
 ## Verification
 
-```
-python3 scripts/run_tests.py            # both native suites via `mncs test`
-python3 scripts/run_tests.py --suites cliparse
-python3 scripts/run_tests.py --suites cliapp
-```
+Run all three project entry commands above. Require exit zero and PASS
+for each. The 58 native tests cover parsing (30), dispatch and rendering
+(24), and application contexts (4). The last suite includes inconsistent
+argument counts and the seven-argument boundary.
 
-51 native assertions cover token classification, descriptor lookup,
-all seven parse error kinds, renderer primitives (including overflow
-poisoning), the full exit-code table, UNKNOWN preservation through
-`verdict` and delegation, stdout/stderr separation, and byte-exact
-output contracts for `version` and `verdict`.
+Each command writes a native result under `target/` with selection,
+run identity and individual outcomes. Adjust `--result` to archive a run.
+The old combined Python report and Git revision fields are retired.
 
-## Pressures
-
-Genuine language/tooling pressures found while building this layer are
-recorded in `docs/LANGUAGE_PRESSURES.md` with minimal reproducers.
-Doctor currently reports `DOC102: unknown profile 0.18` for every
-`.mncs` file here; the toolchain compiles and runs profile 0.18 (as in
-sibling campaigns), so this is Doctor's stale registry, not a source
-defect.
+See the [Gen 10 pressure ledger](docs/LANGUAGE_PRESSURES.md) for the
+separate Gen 9 qualification and its application-context limitation.

@@ -1,0 +1,46 @@
+mncs 0.18;
+module mncs.cli.test.entry.v1;
+
+use mncs.test.assertions;
+use mncs.test.suite;
+use mncs.std.application.v1 as ctx;
+use mncs.cli.entry.v1 as entry;
+
+fn invoke(args: [[byte; up_to 1024]; up_to 256], count: u64) -> (result: ApplicationExit) {
+    let context: ApplicationContext = ApplicationContext {
+        application_identity: [0; 32], argv: args, argv_count: count,
+        environment: [], environment_count: 0, current_dir: [], stdin: []
+    };
+    return entry.run(context);
+}
+
+test version_from_context() -> (result: TestResult) {
+    let cmd: [byte; up_to 1024] = [118, 101, 114, 115, 105, 111, 110];
+    let fin: ApplicationExit = invoke([cmd], 1);
+    let data: [byte; up_to 1024] = fin.stdout;
+    let diag: [byte; up_to 1024] = fin.stderr;
+    return from_assertion(equals_bool(true, fin.exit_code == 0 && data.len == 50 && diag.len == 0, 4201));
+}
+
+test inconsistent_count_is_usage() -> (result: TestResult) {
+    let fin: ApplicationExit = invoke([], 1);
+    let data: [byte; up_to 1024] = fin.stdout;
+    let diag: [byte; up_to 1024] = fin.stderr;
+    return from_assertion(equals_bool(true, fin.exit_code == 64 && data.len == 0 && diag.len > 0, 4202));
+}
+
+test eighth_argument_is_rejected() -> (result: TestResult) {
+    let arg: [byte; up_to 1024] = [97];
+    let fin: ApplicationExit = invoke([arg, arg, arg, arg, arg, arg, arg, arg], 8);
+    return from_assertion(equals_bool(true, fin.exit_code == 64, 4203));
+}
+
+test unknown_from_context() -> (result: TestResult) {
+    let cmd: [byte; up_to 1024] = [118, 101, 114, 100, 105, 99, 116];
+    let opt: [byte; up_to 1024] = [45, 45, 111, 117, 116, 99, 111, 109, 101];
+    let word: [byte; up_to 1024] = [117, 110, 107, 110, 111, 119, 110];
+    let fin: ApplicationExit = invoke([cmd, opt, word], 3);
+    let data: [byte; up_to 1024] = fin.stdout;
+    let diag: [byte; up_to 1024] = fin.stderr;
+    return from_assertion(equals_bool(true, fin.exit_code == 2 && data.len == 50 && diag.len == 0, 4204));
+}

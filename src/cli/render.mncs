@@ -8,14 +8,9 @@ mncs 0.18;
 // owns human formatting (help text) and machine formatting (compact
 // JSON); semantic results and routing live elsewhere.
 //
-// Transport note: `finish` coerces the exact window into the
-// `[byte; up_to 1024]` stdout/stderr view. Current MNCS has no
-// length-preserving exact-to-view projection, so the coerced view reads
-// the full 1024-byte window and the significant prefix is `buf.len`
-// (recorded as pressure P-CLI-001). Host launchers slice `[..len]`;
-// native tests assert prefix content plus `len` on the OutBuf itself.
-
 module mncs.cli.render.v1;
+
+use mncs.std.json_emit.v1 as json;
 
 record OutBuf {
     bytes: [byte; 1024],
@@ -108,8 +103,25 @@ fn put_quoted_name(buf: OutBuf, src: [byte; 32], src_len: u64) -> (result: OutBu
     return put(put_name(put(buf, 34), src, src_len), 34);
 }
 
+// Reuse the standard JSON encoder for control bytes, quotes and backslashes.
+fn escaped_byte(buf: OutBuf, b: byte) -> (result: OutBuf) {
+    if b < 32 || b == 34 || b == 92 {
+        let enc: Writer = json.put_quoted_byte(json.open(), b);
+        return put_bytes(buf, enc.buf, enc.len);
+    }
+    return put(buf, b);
+}
+
+fn put_escaped(buf: OutBuf, src: [byte; 64], src_len: u64) -> (result: OutBuf) {
+    iterate i over src carrying out: OutBuf = buf {
+        if i >= src_len { return out; }
+        next out = escaped_byte(out, src[i]);
+    }
+    return out;
+}
+
 fn put_quoted_token(buf: OutBuf, src: [byte; 64], src_len: u64) -> (result: OutBuf) {
-    return put(put_bytes(put(buf, 34), src, src_len), 34);
+    return put(put_escaped(put(buf, 34), src, src_len), 34);
 }
 
 // JSON key: `"name":`.
@@ -117,10 +129,10 @@ fn put_key(buf: OutBuf, name: [byte; 32], name_len: u64) -> (result: OutBuf) {
     return put(put_quoted_name(buf, name, name_len), 58);
 }
 
-// Project the buffer into the stdout/stderr transport view. See the
-// module header: the significant prefix is `buf.len`.
+// Project the buffer into the stdout/stderr transport view.
 fn finish(buf: OutBuf) -> (result: [byte; up_to 1024]) {
-    return buf.bytes;
+    let bytes: [byte; 1024] = buf.bytes;
+    return bytes[0..buf.len];
 }
 
 fn finished_len(buf: OutBuf) -> (result: u64) {

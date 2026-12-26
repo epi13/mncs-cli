@@ -216,7 +216,7 @@ fn sum_verdict2() -> (result: [byte; 8]) {
     return token.pack8(120, 105, 116, 0, 0, 0, 0, 0);
 }
 
-// "route to subsystem" (19)
+// "route to subsystem" (18)
 fn sum_delegate0() -> (result: [byte; 8]) {
     return token.pack8(114, 111, 117, 116, 101, 32, 116, 111);
 }
@@ -248,10 +248,10 @@ fn command_table() -> (result: [CommandSpec; 9]) {
     let schema_cmd: CommandSpec = schema.make_command(2, w_schema(), 6, sum_schema0(), sum_schema1(), sum_schema2(), 19, opt_command_required(), no, no, 1, false, w_cli(), 3);
     let version_cmd: CommandSpec = schema.make_command(3, w_version(), 7, sum_version0(), sum_version1(), sum_version1(), 16, no, no, no, 0, false, w_cli(), 3);
     let verdict_cmd: CommandSpec = schema.make_command(4, w_verdict(), 7, sum_verdict0(), sum_verdict1(), sum_verdict2(), 19, opt_outcome(), no, no, 1, false, w_cli(), 3);
-    let forge_cmd: CommandSpec = schema.make_command(5, w_forge(), 5, sum_delegate0(), sum_delegate1(), sum_delegate2(), 19, opt_action(), opt_target(), no, 2, true, w_forge(), 5);
-    let test_cmd: CommandSpec = schema.make_command(6, w_test(), 4, sum_delegate0(), sum_delegate1(), sum_delegate2(), 19, opt_action(), opt_target(), no, 2, true, w_test(), 4);
-    let debug_cmd: CommandSpec = schema.make_command(7, w_debug(), 5, sum_delegate0(), sum_delegate1(), sum_delegate2(), 19, opt_action(), opt_target(), no, 2, true, w_debug(), 5);
-    let doctor_cmd: CommandSpec = schema.make_command(8, w_doctor(), 6, sum_delegate0(), sum_delegate1(), sum_delegate2(), 19, opt_action(), opt_target(), no, 2, true, w_doctor(), 6);
+    let forge_cmd: CommandSpec = schema.make_command(5, w_forge(), 5, sum_delegate0(), sum_delegate1(), sum_delegate2(), 18, opt_action(), opt_target(), no, 2, true, w_forge(), 5);
+    let test_cmd: CommandSpec = schema.make_command(6, w_test(), 4, sum_delegate0(), sum_delegate1(), sum_delegate2(), 18, opt_action(), opt_target(), no, 2, true, w_test(), 4);
+    let debug_cmd: CommandSpec = schema.make_command(7, w_debug(), 5, sum_delegate0(), sum_delegate1(), sum_delegate2(), 18, opt_action(), opt_target(), no, 2, true, w_debug(), 5);
+    let doctor_cmd: CommandSpec = schema.make_command(8, w_doctor(), 6, sum_delegate0(), sum_delegate1(), sum_delegate2(), 18, opt_action(), opt_target(), no, 2, true, w_doctor(), 6);
     let commands_cmd: CommandSpec = schema.make_command(9, w_commands(), 8, sum_commands0(), sum_commands1(), sum_commands2(), 18, no, no, no, 0, false, w_cli(), 3);
     return [help_cmd, schema_cmd, version_cmd, verdict_cmd, forge_cmd, test_cmd, debug_cmd, doctor_cmd, commands_cmd];
 }
@@ -569,10 +569,10 @@ fn delegation_json(spec: CommandSpec, action: Token, has_target: bool, target: T
     let step17: OutBuf = render.put_quoted_name(step16, schema.pad32(w_unknown(), 7), 7);
     let step18: OutBuf = render.put(step17, 44);
     let step19: OutBuf = key8(step18, k_route(), 5);
-    let step20: OutBuf = render.put_name(step19, spec.owner, spec.owner_len);
+    let step20: OutBuf = render.put_name(render.put(step19, 34), spec.owner, spec.owner_len);
     let step21: OutBuf = render.put_chunk8(step20, token.pack8(46, 0, 0, 0, 0, 0, 0, 0), 1);
-    let step22: OutBuf = render.put_bytes(step21, action.bytes, action.len);
-    return render.put(step22, 125);
+    let step22: OutBuf = render.put_escaped(step21, action.bytes, action.len);
+    return render.put(render.put(step22, 34), 125);
 }
 
 // --- diagnostics (stderr side only; data never mixes into stdout) ---
@@ -681,6 +681,11 @@ fn usage_text(note: OutBuf) -> (result: HandlerOut) {
 }
 
 fn to_exit(h: HandlerOut) -> (result: CommandExit) {
+    let body: OutBuf = h.stdout;
+    let note: OutBuf = h.stderr;
+    if !body.ok || !note.ok {
+        return outcome.fail_internal([], [111, 117, 116, 112, 117, 116, 32, 111, 118, 101, 114, 102, 108, 111, 119, 10]);
+    }
     let data: [byte; up_to 1024] = render.finish(h.stdout);
     let diag: [byte; up_to 1024] = render.finish(h.stderr);
     if h.has_outcome {

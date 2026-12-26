@@ -1,0 +1,23 @@
+mncs 0.18;
+
+module mncs.cli.entry.v1;
+
+use mncs.std.application.v1 as ctx;
+use mncs.cli.token.v1 as token;
+use mncs.cli.outcome.v1 as outcome;
+use mncs.cli.app.v1 as app;
+
+// run-app supplies only user arguments. The dispatcher reserves slot zero.
+fn run(context: ApplicationContext) -> (result: ApplicationExit) {
+    if !ctx.context_is_bounded(context) || context.argv_count > 7 {
+        return ctx.failure([105, 110, 118, 97, 108, 105, 100, 32, 97, 114, 103, 118, 10], 64);
+    }
+    let blank: Token = token.empty_token();
+    let args: [[byte; up_to 1024]; up_to 256] = context.argv;
+    iterate i over args carrying window: [Token; 8] = [blank; 8] {
+        let raw: [byte; up_to 1024] = args[i];
+        next window = replace(window, i +% 1, token.from_entry(raw, raw.len));
+    }
+    let result: CommandExit = app.dispatch(window, context.argv_count +% 1);
+    return result.exit;
+}

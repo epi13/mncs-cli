@@ -15,6 +15,10 @@ use mncs.cli.render.v1 as render;
 use mncs.cli.outcome.v1 as outcome;
 use mncs.std.application.v1 as appctx;
 
+fn size(view: [byte; up_to 1024]) -> (result: u64) {
+    return view.len;
+}
+
 // One live argv entry as a token.
 fn entry3(a: byte, b: byte, c: byte) -> (result: Token) {
     let raw: [byte; up_to 1024] = [a, b, c];
@@ -266,7 +270,7 @@ test render_finish_prefix() -> (result: TestResult) {
     let step0: OutBuf = render.put(render.open(), 104);
     let step1: OutBuf = render.put(step0, 105);
     let view: [byte; up_to 1024] = render.finish(step1);
-    return from_assertion(equals_bool(true, view[0] == 104 && view[1] == 105 && render.finished_len(step1) == 2, 4025));
+    return from_assertion(equals_bool(true, view.len == 2 && view[0] == 104 && view[1] == 105 && render.finished_len(step1) == 2, 4025));
 }
 
 // --- outcomes ---
@@ -315,6 +319,6 @@ test usage_has_no_outcome() -> (result: TestResult) {
     let diag: [byte; up_to 1024] = render.finish(render.put(render.open(), 117));
     let done: CommandExit = outcome.fail_usage(data, diag);
     let fin: ApplicationExit = done.exit;
-    let split: bool = fin.stdout[0] == 0 && fin.stderr[0] == 117;
+    let split: bool = size(fin.stdout) == 0 && fin.stderr[0] == 117;
     return from_assertion(equals_bool(true, done.has_outcome == false && fin.exit_code == 64 && split, 4030));
 }

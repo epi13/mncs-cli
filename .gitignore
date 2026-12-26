@@ -1,3 +1,4 @@
 target/
 .mncs/doctor/
 __pycache__/
+.mncs/cache/

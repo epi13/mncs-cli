@@ -25,15 +25,16 @@
 5. **Presentation** (`src/cli/render.mncs`) — `OutBuf`: a 1024-byte
    exact window plus live length and a poisoning `ok` flag. Human help
    and compact JSON renderers compose `put`/`put_chunk8`/`put_bytes`/
-   `put_name`/`put_u64` primitives. `finish` coerces to the transport
-   view; the significant prefix is `buf.len` (`P-CLI-001`).
+   `put_name`/`put_u64` primitives. `finish` slices the live prefix.
+   JSON escaping uses the Stdlib byte encoder.
 6. **Application tree** (`src/cli/app.mncs`) — the reference command
    table (codes 1–9), handlers, diagnostics, and `dispatch`. Delegated
    commands (`forge`, `test`, `debug`, `doctor`) return delegation
    records with Outcome Unknown; the dispatcher never executes them.
-7. **Testing** (`tests/native/`, `scripts/run_tests.py`) — `cliparse`
-   (30 unit assertions) and `cliapp` (21 dispatcher assertions) through
-   canonical `mncs test`; evidence envelopes carry run identity.
+7. **Entry** (`src/cli/entry.mncs`, `cli.json`) accepts a bounded
+   ApplicationContext and reserves slot zero for the dispatcher.
+8. **Testing** (`tests/native/`, `.mncs/project.json`) declares three
+   independent native suites for parsing, dispatch and entry behavior.
 
 ## Data flow
 
@@ -59,5 +60,4 @@ keeps semantic result, process mapping, and transport separate.
   (`finish`).
 - `match` over equality for enums; numeric codes (`error_code`,
   `outcome_code`, `class_code`) as the stable host/test vocabulary.
-- Empty transport sides are zero-filled projections, never length-zero
-  literals: indexing stays total on every path.
+- Empty streams have length zero. The launcher never needs to trim output.

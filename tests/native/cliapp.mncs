@@ -17,6 +17,10 @@ use mncs.cli.outcome.v1 as outcome;
 use mncs.std.application.v1 as appctx;
 use mncs.cli.app.v1 as app;
 
+fn size(view: [byte; up_to 1024]) -> (result: u64) {
+    return view.len;
+}
+
 // One argv entry from explicit bytes.
 fn word(bytes: [byte; up_to 1024], len: u64) -> (result: Token) {
     return token.from_entry(bytes, len);
@@ -76,7 +80,7 @@ test unknown_command_is_usage() -> (result: TestResult) {
     let done: CommandExit = app.dispatch(argv2(word(raw, 5)), 2);
     let fin: ApplicationExit = done.exit;
     let code: bool = fin.exit_code == 64 && done.has_outcome == false;
-    let split: bool = fin.stdout[0] == 0 && fin.stderr[0] == 117;
+    let split: bool = size(fin.stdout) == 0 && fin.stderr[0] == 117;
     return from_assertion(equals_bool(true, code && split, 5003));
 }
 
@@ -128,8 +132,8 @@ test version_contract() -> (result: TestResult) {
     let fin: ApplicationExit = done.exit;
     let full: [byte; 64] = [123, 34, 110, 97, 109, 101, 34, 58, 34, 109, 110, 99, 115, 45, 99, 108, 105, 34, 44, 34, 118, 101, 114, 115, 105, 111, 110, 34, 58, 91, 48, 44, 49, 44, 48, 93, 44, 34, 112, 114, 111, 102, 105, 108, 101, 34, 58, 49, 56, 125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     let exact: bool = token.token_eq(head(fin.stdout, 50), expect(full, 50));
-    let bounded: bool = fin.stdout[50] == 0;
-    let quiet: bool = fin.stderr[0] == 0;
+    let bounded: bool = size(fin.stdout) == 50;
+    let quiet: bool = size(fin.stderr) == 0;
     let ok: bool = fin.exit_code == 0 && exact && bounded && quiet;
     return from_assertion(equals_bool(true, ok, 5008));
 }
@@ -165,7 +169,7 @@ test verdict_pass_maps_zero() -> (result: TestResult) {
     let fin: ApplicationExit = done.exit;
     let full: [byte; 64] = [123, 34, 99, 111, 109, 109, 97, 110, 100, 34, 58, 34, 118, 101, 114, 100, 105, 99, 116, 34, 44, 34, 111, 117, 116, 99, 111, 109, 101, 34, 58, 34, 112, 97, 115, 115, 34, 44, 34, 101, 120, 105, 116, 34, 58, 48, 125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     let exact: bool = token.token_eq(head(fin.stdout, 47), expect(full, 47));
-    let bounded: bool = fin.stdout[47] == 0;
+    let bounded: bool = size(fin.stdout) == 47;
     let kept: bool = done.has_outcome && outcome.outcome_code(done.outcome) == 0 && fin.exit_code == 0;
     return from_assertion(equals_bool(true, kept && exact && bounded, 5011));
 }
@@ -189,7 +193,7 @@ test verdict_unknown_maps_two() -> (result: TestResult) {
     let fin: ApplicationExit = done.exit;
     let full: [byte; 64] = [123, 34, 99, 111, 109, 109, 97, 110, 100, 34, 58, 34, 118, 101, 114, 100, 105, 99, 116, 34, 44, 34, 111, 117, 116, 99, 111, 109, 101, 34, 58, 34, 117, 110, 107, 110, 111, 119, 110, 34, 44, 34, 101, 120, 105, 116, 34, 58, 50, 125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
     let exact: bool = token.token_eq(head(fin.stdout, 50), expect(full, 50));
-    let bounded: bool = fin.stdout[50] == 0;
+    let bounded: bool = size(fin.stdout) == 50;
     let kept: bool = done.has_outcome && outcome.outcome_code(done.outcome) == 2 && fin.exit_code == 2;
     let cls: bool = outcome.class_code(done.class) == 2;
     return from_assertion(equals_bool(true, kept && cls && exact && bounded, 5013));
@@ -277,6 +281,35 @@ test version_rejects_unknown_option() -> (result: TestResult) {
     let fin: ApplicationExit = done.exit;
     let code: bool = fin.exit_code == 64 && done.has_outcome == false;
     let hint: bool = fin.stderr[0] == 117;
-    let quiet: bool = fin.stdout[0] == 0;
+    let quiet: bool = size(fin.stdout) == 0;
     return from_assertion(equals_bool(true, code && hint && quiet, 5021));
+}
+
+// Verify the complete route suffix, including JSON quoting and escaping.
+test escaped_route() -> (result: TestResult) {
+    let specs: [CommandSpec; 9] = app.command_table();
+    let action: Token = word([97, 34, 92, 10], 4);
+    let body: OutBuf = app.delegation_json(specs[4], action, false, token.empty_token());
+    let suffix: [byte; 64] = [34, 114, 111, 117, 116, 101, 34, 58, 34, 102, 111, 114, 103, 101, 46, 97, 92, 34, 92, 92, 92, 117, 48, 48, 48, 97, 34, 125, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+    let n: u64 = 28;
+    if !body.ok || body.len < n { return from_assertion(equals_bool(true, false, 4122)); }
+    let blank: [byte; 64] = [0; 64];
+    let tail: [byte; 64] = copy_span(blank, 0, body.bytes, body.len - n, n);
+    return from_assertion(equals_bool(true, token.token_eq(expect(tail, n), expect(suffix, n)), 4122));
+}
+
+test command_index_has_no_padding() -> (result: TestResult) {
+    let body: OutBuf = app.help_index(app.command_table());
+    let data: [byte; up_to 1024] = render.finish(body);
+    iterate i over data carrying clean: bool = true {
+        next clean = clean && data[i] != 0;
+    }
+    return from_assertion(equals_bool(true, body.ok && clean && data.len > 0, 4123));
+}
+
+test overflow_discards_partial_json() -> (result: TestResult) {
+    let full: OutBuf = OutBuf { bytes: [97; 1024], len: 1024, ok: true };
+    let done: CommandExit = app.to_exit(app.ok_text(render.put(full, 98)));
+    let fin: ApplicationExit = done.exit;
+    return from_assertion(equals_bool(true, !done.has_outcome && fin.exit_code == 70 && size(fin.stdout) == 0 && size(fin.stderr) > 0, 4124));
 }
