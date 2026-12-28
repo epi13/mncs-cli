@@ -13,13 +13,13 @@
   ],
   "dependencies": [],
   "entry": [
-    "../mncs-language/target/release/mncs test tests/native/cliparse.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/cliparse.json --format json",
-    "../mncs-language/target/release/mncs test tests/native/cliapp.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/cliapp.json --format json",
-    "../mncs-language/target/release/mncs test tests/native/entry.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/entry.json --format json"
+    "bin/mncs-cli-check cliparse --result target/cliparse.json --format json",
+    "bin/mncs-cli-check cliapp --result target/cliapp.json --format json",
+    "bin/mncs-cli-check entry --result target/entry.json --format json"
   ],
   "purpose": "The canonical MNCS-native command-line interface layer: typed command descriptors, argument parsing, routing, human/machine formatting, and exit-code mapping over the persistent MNCS system -- a projection, not an authority.",
   "repository": "mncs-cli",
   "schema_version": "mncs.project-view/1",
-  "source_identity": "sha256:7737bc3838efc2d75bdfe62845574703f41016292df763da49040e84d01f0954",
+  "source_identity": "sha256:24d9d3b1086de620e3844efc97c41787de624ca9c2da080e0392b58937f8f7da",
   "structure": {}
 }

@@ -1,7 +1,7 @@
 {
   "schema_version": "mncs-family.repository-manifest/v0alpha1",
   "repository": "mncs-cli",
-  "revision": 3,
+  "revision": 4,
   "manifest_location": "in-repository",
   "authority": {
     "note": "CLI owns command parsing, routing, formatting, and exit codes as a projection; it does not own execution policy, test semantics, diagnosis, persistence, lineage, planning, or language semantics."
@@ -29,15 +29,8 @@
         "obligation": "self",
         "command": {
           "argv": [
-            "../mncs-language/target/release/mncs",
-            "test",
-            "tests/native/cliparse.mncs",
-            "--library",
-            "src",
-            "--library",
-            "../mncs-test/native",
-            "--library",
-            "../mncs-stdlib/library",
+            "bin/mncs-cli-check",
+            "cliparse",
             "--result",
             "target/cliparse.json",
             "--format",
@@ -54,15 +47,8 @@
         "obligation": "self",
         "command": {
           "argv": [
-            "../mncs-language/target/release/mncs",
-            "test",
-            "tests/native/cliapp.mncs",
-            "--library",
-            "src",
-            "--library",
-            "../mncs-test/native",
-            "--library",
-            "../mncs-stdlib/library",
+            "bin/mncs-cli-check",
+            "cliapp",
             "--result",
             "target/cliapp.json",
             "--format",
@@ -79,15 +65,8 @@
         "obligation": "self",
         "command": {
           "argv": [
-            "../mncs-language/target/release/mncs",
-            "test",
-            "tests/native/entry.mncs",
-            "--library",
-            "src",
-            "--library",
-            "../mncs-test/native",
-            "--library",
-            "../mncs-stdlib/library",
+            "bin/mncs-cli-check",
+            "entry",
             "--result",
             "target/entry.json",
             "--format",

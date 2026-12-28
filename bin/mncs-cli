@@ -1,0 +1,13 @@
+#!/usr/bin/env -S mncs-gen10 run-launcher
+{
+  "schema_version": "mncs.launcher/1",
+  "descriptor": "../applications/command.json",
+  "step_budget": 2000000,
+  "inspect_arguments": 0,
+  "routes": {
+    "cli": {
+      "program": "@self",
+      "prefix": ["run-app", {"relative": "../cli.json"}, "--"]
+    }
+  }
+}

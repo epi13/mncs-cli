@@ -1,0 +1,11 @@
+{
+  "schema_version": "mncs.native-application/1",
+  "application_identity": "mncs.cli.command",
+  "source": "launcher.mncs",
+  "module": "cli.launcher",
+  "entry_function": "command",
+  "profile": "0.19",
+  "libraries": ["../../mncs-stdlib/library"],
+  "environment_keys": [],
+  "required_capabilities": []
+}

@@ -2,9 +2,9 @@
   "schema_version": "mncs.project-intent/1",
   "purpose": "The canonical MNCS-native command-line interface layer: typed command descriptors, argument parsing, routing, human/machine formatting, and exit-code mapping over the persistent MNCS system -- a projection, not an authority.",
   "entry": [
-    "../mncs-language/target/release/mncs test tests/native/cliparse.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/cliparse.json --format json",
-    "../mncs-language/target/release/mncs test tests/native/cliapp.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/cliapp.json --format json",
-    "../mncs-language/target/release/mncs test tests/native/entry.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/entry.json --format json"
+    "bin/mncs-cli-check cliparse --result target/cliparse.json --format json",
+    "bin/mncs-cli-check cliapp --result target/cliapp.json --format json",
+    "bin/mncs-cli-check entry --result target/entry.json --format json"
   ],
   "milestones": [
     {

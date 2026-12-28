@@ -6,15 +6,15 @@
 The canonical MNCS-native command-line interface layer: typed command descriptors, argument parsing, routing, human/machine formatting, and exit-code mapping over the persistent MNCS system -- a projection, not an authority.
 
 ```bash
-../mncs-language/target/release/mncs test tests/native/cliparse.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/cliparse.json --format json
+bin/mncs-cli-check cliparse --result target/cliparse.json --format json
 ```
 
 ```bash
-../mncs-language/target/release/mncs test tests/native/cliapp.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/cliapp.json --format json
+bin/mncs-cli-check cliapp --result target/cliapp.json --format json
 ```
 
 ```bash
-../mncs-language/target/release/mncs test tests/native/entry.mncs --library src --library ../mncs-test/native --library ../mncs-stdlib/library --result target/entry.json --format json
+bin/mncs-cli-check entry --result target/entry.json --format json
 ```
 
 Declared capabilities (declarations do not establish execution health):
@@ -59,16 +59,16 @@ CLI reports where a request routes and refuses to pretend it executed.
 
 ## Run the CLI
 
-With sibling Language (release build) and Stdlib checkouts, run from this directory.
+With Gen-10 on PATH and a sibling Stdlib checkout, run from this directory.
 
 ```bash
-../mncs-language/target/release/mncs run-app cli.json -- version
-../mncs-language/target/release/mncs run-app cli.json -- schema --command test
-../mncs-language/target/release/mncs run-app cli.json -- verdict --outcome unknown
+bin/mncs-cli version
+bin/mncs-cli schema --command test
+bin/mncs-cli verdict --outcome unknown
 ```
 
 The last example intentionally exits 2. Pass up to seven arguments
-after `--`. Omit the program name shown in the synopsis below.
+after the launcher name. Omit the program name shown in the synopsis below.
 The CLI consumes no stdin. The generic launcher still bounds piped
 input at 1024 bytes.
 
@@ -163,3 +163,9 @@ The old combined Python report and Git revision fields are retired.
 
 See the [Gen 10 pressure ledger](docs/LANGUAGE_PRESSURES.md) for the
 separate Gen 9 qualification and its application-context limitation.
+
+## Native launcher
+
+Install `mncs-gen10` on PATH. Place `mncs-test` and `mncs-stdlib` beside the checkout or linked worktree. [CI](.github/workflows/ci.yml) pins the versions.
+
+Run `bin/mncs-cli-check cliparse --format text` on Linux or `mncs-gen10.exe run-launcher bin/mncs-cli-check cliparse --format text` on Windows. The project entry commands save JSON reports under `target/`.

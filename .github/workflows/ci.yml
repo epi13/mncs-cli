@@ -1,0 +1,102 @@
+name: Native CLI
+on:
+  push:
+    branches: [main, 'native/phase1-cli-*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    env:
+      MNCS_NATIVE_APPLICATION_CACHE_DIR: ${{ github.workspace }}/compiler-cache
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          path: mncs-cli
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-language
+          ref: f06513c35583ab74258b360ca4a903d9b487f14f
+          path: mncs-language
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-stdlib
+          ref: f04c01fb8b7729b1fd00b4419b462c411f2c4413
+          path: mncs-stdlib
+          sparse-checkout: library
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          repository: epi13/mncs-test
+          ref: 201ebfdb0b837125c7ed582daba7f9ea0a3999f6
+          path: mncs-test
+          sparse-checkout: native
+          persist-credentials: false
+      - name: Build the pinned Gen-10 bootstrap
+        working-directory: mncs-language
+        run: cargo build --locked --release -p mncs-cli
+      - name: Verify every declared CLI suite
+        working-directory: mncs-cli
+        shell: bash
+        run: |
+          cli=../mncs-language/target/release/mncs
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            ln -s mncs ../mncs-language/target/release/mncs-gen10
+            export PATH="$PWD/../mncs-language/target/release:$PATH"
+            runner=()
+          else
+            runner=("$cli" run-launcher)
+          fi
+          mkdir -p target
+          diff -u <(printf '%s\n' tests/native/*.mncs | sort) \
+            <(tail -n +2 bin/mncs-cli-check | jq -r '.routes[].prefix[1].relative | ltrimstr("../")' | tr -d '\r' | sort)
+          diff -u <(tail -n +2 bin/mncs-cli-check | jq -r '.routes | keys[]' | tr -d '\r' | sort) \
+            <(jq -r '.contracts.tests[].command.argv[1]' .mncs/project.json | tr -d '\r' | sort)
+          count=$(jq '.contracts.tests | length' .mncs/project.json | tr -d '\r')
+          for ((i=0; i<count; i++)); do
+            mapfile -t args < <(jq -r --argjson i "$i" '.contracts.tests[$i].command.argv[]' .mncs/project.json | tr -d '\r')
+            echo "Running ${args[1]}"
+            "${runner[@]}" "${args[@]}" > target/stdout.tmp
+            jq -se 'length == 2 and .[0] == .[1]' target/stdout.tmp "target/${args[1]}.json"
+          done
+          jq -se --argjson count "$count" 'length == $count and (map(.summary.passed) | add) >= 58 and
+            all(.[]; .verdict == "PASS" and .execution.fallback == false and .execution.host_subprocesses == 0
+              and .summary.passed > 0 and .summary.passed == .selection.available_test_count)' target/*.json
+          if "$cli" run-launcher bin/mncs-cli-check unknown; then exit 1; fi
+          if "$cli" run-launcher bin/mncs-cli-check; then exit 1; fi
+          printf '%s' '{"name":"mncs-cli","version":[0,1,0],"profile":18}' > target/expected
+          printf 'ignored' | "${runner[@]}" bin/mncs-cli version > target/out 2> target/err
+          cmp target/expected target/out
+          test ! -s target/err
+          "${runner[@]}" bin/mncs-cli schema --command test | jq -e '.routing == "delegate" and .owner == "test"'
+          code=0
+          "${runner[@]}" bin/mncs-cli verdict --outcome unknown > target/out 2> target/err || code=$?
+          test "$code" = 2
+          test ! -s target/err
+          printf '%s' '{"command":"verdict","outcome":"unknown","exit":2}' | cmp - target/out
+          code=0
+          "${runner[@]}" bin/mncs-cli bogus > target/out 2> target/err || code=$?
+          test "$code" = 64
+          test ! -s target/out
+          printf 'unknown command: bogus\n' | cmp - target/err
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            script -qec 'bin/mncs-cli version' /dev/null </dev/null | cmp - target/expected
+          fi
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: cli-${{ matrix.os }}
+          path: mncs-cli/target/*.json
+          if-no-files-found: error
